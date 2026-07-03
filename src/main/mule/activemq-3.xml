@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:jms="http://www.mulesoft.org/schema/mule/jms"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/jms http://www.mulesoft.org/schema/mule/jms/current/mule-jms.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="80a0a3b6-6648-4d67-b935-c3911d03bcd7" >
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	<jms:config name="JMS_Config" doc:name="JMS Config" doc:id="91322b2d-bb12-44c0-9d19-f53b9b1fda43" >
+		<jms:active-mq-connection username="admin" password="admin" >
+			<jms:factory-configuration brokerUrl="tcp://localhost:61616" />
+		</jms:active-mq-connection>
+	</jms:config>
+	<flow name="activemq-3Flow" doc:id="127f10c0-5b51-40af-897a-9874ce842ffe" >
+		<http:listener doc:name="Listener" doc:id="1d8ecfbb-3475-49de-96da-471607fa880d" config-ref="HTTP_Listener_config" path="/jms"/>
+		<logger level="INFO" doc:name="Logger" doc:id="5031edbf-e10e-4e83-a289-391302e0fe54" message="#[payload]"/>
+		<jms:publish doc:name="Publish" doc:id="cf4df8c3-1ee7-4007-85b1-6e48428b66bd" config-ref="JMS_Config" destination="styleunion"/>
+		<ee:transform doc:name="Transform Message" doc:id="20c10f55-5177-42f6-875a-edb2b0e69939" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+"created succussfully"]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="activemq-3Flow1" doc:id="31bf56b4-017f-48ac-add9-25063c9c63b7" >
+		<jms:listener doc:name="On New Message" doc:id="58d43bb7-36b8-4826-b440-0387322f47a1" config-ref="JMS_Config" destination="styleunion"/>
+		<logger level="INFO" doc:name="Logger" doc:id="a43e73f0-eae4-44b6-9d9c-4d401979edd1" message="#[payload]"/>
+		<ee:transform doc:name="Transform Message" doc:id="ef7ffda5-4d6c-4b6e-945e-8e49c04c6fbf">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	"name":payload.name,
+	"country":payload.country
+	
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="c09d4348-95f6-4fa9-adf8-f695afbfe965" message="#[payload]" />
+	</flow>
+</mule>
